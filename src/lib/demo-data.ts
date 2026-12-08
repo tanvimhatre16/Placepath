@@ -633,3 +633,8 @@ export const PATHAI_SUGGESTED_PROMPTS: string[] = [
   "Tell me about company interview patterns.",
   "Analyze my skills.",
 ];
+
+/** Pre-indexed O(1) lookup map for PlacePath modules by ID. */
+export const MODULE_BY_ID: ReadonlyMap<string, PlacePathModule> = new Map(
+  PLACEPATH_MODULES.map((m) => [m.id, m])
+);

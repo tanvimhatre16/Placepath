@@ -91,15 +91,16 @@ function ConstellationScene({
   }, [lineGeo]);
 
   useFrame((_, delta) => {
-    nodes.forEach((n, idx) => {
+    for (let idx = 0; idx < nodes.length; idx++) {
       const mesh = nodeRefs.current[idx];
-      if (!mesh) return;
-      const active = n.mod.id === activeModuleId || n.mod.id === hoveredId;
-      const targetScale = active ? 1.55 : 1;
+      if (!mesh) continue;
+      const modId = nodes[idx].mod.id;
+      const isActive = modId === activeModuleId || modId === hoveredId;
+      const targetScale = isActive ? 1.55 : 1;
       mesh.scale.x = THREE.MathUtils.lerp(mesh.scale.x, targetScale, 0.15);
       mesh.scale.y = THREE.MathUtils.lerp(mesh.scale.y, targetScale, 0.15);
       mesh.scale.z = THREE.MathUtils.lerp(mesh.scale.z, targetScale, 0.15);
-    });
+    }
 
     if (reducedMotion) return;
 

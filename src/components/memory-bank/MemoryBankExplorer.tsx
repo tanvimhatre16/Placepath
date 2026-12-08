@@ -237,8 +237,8 @@ const SAVED_STORAGE_KEY = "placepath_memory_bank_saved_v1";
 
 export function MemoryBankExplorer() {
   const [entries, setEntries] = useState<MemoryBankEntry[]>(INITIAL_MEMORY_LOGS);
-  const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [upvotedIds, setUpvotedIds] = useState<string[]>([]);
+  const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
+  const [upvotedIds, setUpvotedIds] = useState<Set<string>>(() => new Set());
   const [savedOnly, setSavedOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [difficulty, setDifficulty] = useState<"All" | "Easy" | "Medium" | "Hard">("All");
@@ -258,7 +258,7 @@ export function MemoryBankExplorer() {
         const rawSaved = localStorage.getItem(SAVED_STORAGE_KEY);
         if (rawSaved) {
           const parsedSaved = JSON.parse(rawSaved) as string[];
-          if (Array.isArray(parsedSaved)) setSavedIds(parsedSaved);
+          if (Array.isArray(parsedSaved)) setSavedIds(new Set(parsedSaved));
         }
       } catch {
         // Ignore storage errors in restricted environments
@@ -269,21 +269,45 @@ export function MemoryBankExplorer() {
 
   const toggleSave = (id: string) => {
     setSavedIds((prev) => {
-      const next = prev.includes(id)
-        ? prev.filter((x) => x !== id)
-        : [...prev, id];
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
       try {
-        localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(next));
+        localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(Array.from(next)));
       } catch {}
       return next;
     });
   };
 
   const toggleUpvote = (id: string) => {
-    setUpvotedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setUpvotedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
   };
+
+  // Pre-index normalized search strings once per entries update (O(1) per-keystroke allocation)
+  const searchIndex = useMemo(() => {
+    const index = new Map<string, string>();
+    for (const entry of entries) {
+      const parts = [
+        entry.company,
+        entry.role,
+        ...entry.topics,
+        ...entry.rounds.flatMap((r) => r.questions),
+      ];
+      index.set(entry.id, parts.join("\n").toLowerCase());
+    }
+    return index;
+  }, [entries]);
 
   // Upload form state
   const [company, setCompany] = useState("");
@@ -297,19 +321,12 @@ export function MemoryBankExplorer() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return entries.filter((entry) => {
-      if (savedOnly && !savedIds.includes(entry.id)) return false;
+      if (savedOnly && !savedIds.has(entry.id)) return false;
       if (difficulty !== "All" && entry.difficulty !== difficulty) return false;
       if (!q) return true;
-      return (
-        entry.company.toLowerCase().includes(q) ||
-        entry.role.toLowerCase().includes(q) ||
-        entry.topics.some((t) => t.toLowerCase().includes(q)) ||
-        entry.rounds.some((r) =>
-          r.questions.some((qs) => qs.toLowerCase().includes(q))
-        )
-      );
+      return (searchIndex.get(entry.id) ?? "").includes(q);
     });
-  }, [entries, query, difficulty, savedOnly, savedIds]);
+  }, [entries, query, difficulty, savedOnly, savedIds, searchIndex]);
 
   const handleUpload = (e: React.FormEvent) => {
     e.preventDefault();
@@ -449,7 +466,7 @@ export function MemoryBankExplorer() {
                 }`}
               >
                 <Bookmark className="h-3 w-3" aria-hidden="true" />
-                Saved ({savedIds.length})
+                Saved ({savedIds.size})
               </button>
             </div>
           </div>
@@ -573,20 +590,20 @@ export function MemoryBankExplorer() {
                       onClick={() => toggleUpvote(entry.id)}
                       aria-label={`Mark ${entry.company} helpful`}
                       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                        upvotedIds.includes(entry.id)
+                        upvotedIds.has(entry.id)
                           ? "border-[#24D8FF] bg-[#24D8FF]/15 text-[#24D8FF]"
                           : "border-white/15 bg-white/5 text-[#AAB6D3] hover:text-white"
                       }`}
                     >
                       <ThumbsUp className="h-3 w-3" aria-hidden="true" />
-                      <span>{upvotedIds.includes(entry.id) ? 13 : 12}</span>
+                      <span>{upvotedIds.has(entry.id) ? 13 : 12}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleSave(entry.id)}
                       aria-label={`Bookmark ${entry.company}`}
                       className={`rounded-full border p-1 transition-colors cursor-pointer ${
-                        savedIds.includes(entry.id)
+                        savedIds.has(entry.id)
                           ? "border-[#A855F7] bg-[#8855FF]/20 text-[#C084FC]"
                           : "border-white/15 bg-white/5 text-[#AAB6D3] hover:text-white"
                       }`}

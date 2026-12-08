@@ -3,7 +3,10 @@
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { X, CheckCircle2, Sparkles, Play } from "lucide-react";
-import { DASHBOARD_PREVIEWS, PLACEPATH_MODULES } from "@/lib/demo-data";
+import {
+  DASHBOARD_PREVIEWS,
+  MODULE_BY_ID,
+} from "@/lib/demo-data";
 import { Button } from "@/components/ui/Button";
 
 const SAMPLE_MODULE_SNAPSHOTS: Record<
@@ -60,9 +63,7 @@ export function PreviewModal({ target, onClose }: PreviewModalProps) {
   const dashboard =
     target.kind === "dashboard" ? DASHBOARD_PREVIEWS[target.id] : null;
   const mod =
-    target.kind === "module"
-      ? PLACEPATH_MODULES.find((m) => m.id === target.id)
-      : null;
+    target.kind === "module" ? (MODULE_BY_ID.get(target.id) ?? null) : null;
 
   if (!dashboard && !mod) return null;
 

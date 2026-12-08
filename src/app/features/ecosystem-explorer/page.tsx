@@ -6,7 +6,7 @@ import { ArrowUpRight, Compass, Layers, Send, Sparkles } from "lucide-react";
 import { FeatureDemoShell } from "@/components/features/FeatureDemoShell";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
-import { PLACEPATH_MODULES } from "@/lib/demo-data";
+import { MODULE_BY_ID, PLACEPATH_MODULES } from "@/lib/demo-data";
 import { MockPathAIProvider } from "@/lib/pathai/mock-provider";
 
 const provider = new MockPathAIProvider();
@@ -17,8 +17,7 @@ export default function EcosystemExplorerDemoPage() {
   const [reply, setReply] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const active =
-    PLACEPATH_MODULES.find((m) => m.id === selectedId) ?? PLACEPATH_MODULES[0];
+  const active = MODULE_BY_ID.get(selectedId) ?? PLACEPATH_MODULES[0];
 
   const runPathAI = async (e: React.FormEvent) => {
     e.preventDefault();

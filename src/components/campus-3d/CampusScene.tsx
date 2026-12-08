@@ -201,8 +201,8 @@ export function CampusScene({
       controlsRef.current.target.lerp(desiredTarget.current, alpha);
       controlsRef.current.update();
       if (
-        camera.position.distanceTo(desiredCamPos.current) < 0.03 &&
-        controlsRef.current.target.distanceTo(desiredTarget.current) < 0.03
+        camera.position.distanceToSquared(desiredCamPos.current) < 0.0009 &&
+        controlsRef.current.target.distanceToSquared(desiredTarget.current) < 0.0009
       ) {
         isTransitioningCamera.current = false;
       }

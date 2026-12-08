@@ -4,7 +4,11 @@ import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { ArrowUpRight, CheckCircle2, Layers } from "lucide-react";
-import { ECOSYSTEM_PILLARS, PLACEPATH_MODULES } from "@/lib/demo-data";
+import {
+  ECOSYSTEM_PILLARS,
+  MODULE_BY_ID,
+  PLACEPATH_MODULES,
+} from "@/lib/demo-data";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import type { PreviewTarget } from "@/components/navigation/PreviewModal";
@@ -34,8 +38,7 @@ export function EcosystemSection({ onOpenPreview }: EcosystemSectionProps) {
   );
 
   const activeModule =
-    PLACEPATH_MODULES.find((m) => m.id === activeModuleId) ??
-    PLACEPATH_MODULES[0];
+    MODULE_BY_ID.get(activeModuleId) ?? PLACEPATH_MODULES[0];
 
   return (
     <section
