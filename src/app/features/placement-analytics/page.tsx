@@ -1,21 +1,18 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { BarChart3 } from "lucide-react";
 import { FeatureDemoShell } from "@/components/features/FeatureDemoShell";
 import { PatternAlertsDemo } from "@/components/demo/FeatureDemoTabs";
 import { GlassCard } from "@/components/ui/GlassCard";
-
-const DEPT_STATS = {
-  all: { placed: "86%", avgCtc: "14.8 LPA", offers: "412", readiness: "84 / 100" },
-  cse: { placed: "93%", avgCtc: "17.4 LPA", offers: "198", readiness: "89 / 100" },
-  aids: { placed: "90%", avgCtc: "16.9 LPA", offers: "114", readiness: "87 / 100" },
-  ece: { placed: "78%", avgCtc: "11.6 LPA", offers: "100", readiness: "76 / 100" },
-};
+import {
+  DEPARTMENT_COHORT_STATS,
+  type DepartmentId,
+} from "@/lib/readiness-engine";
 
 export default function PlacementAnalyticsDemoPage() {
-  const [dept, setDept] = useState<keyof typeof DEPT_STATS>("all");
-  const stats = useMemo(() => DEPT_STATS[dept], [dept]);
+  const [dept, setDept] = useState<DepartmentId>("all");
+  const stats = DEPARTMENT_COHORT_STATS[dept];
 
   return (
     <FeatureDemoShell
@@ -25,7 +22,7 @@ export default function PlacementAnalyticsDemoPage() {
     >
       <div className="mt-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#24D8FF]">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1E3A8A]">
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
             <span>Department Cohort Filter</span>
           </div>
@@ -44,8 +41,8 @@ export default function PlacementAnalyticsDemoPage() {
                 onClick={() => setDept(d.id)}
                 className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   dept === d.id
-                    ? "border-[#24D8FF] bg-[#24D8FF]/15 text-white"
-                    : "border-white/15 bg-white/5 text-[#AAB6D3] hover:text-white"
+                    ? "border-[#0F172A] bg-[#0F172A] text-white"
+                    : "border-[#0F172A]/20 bg-white/70 text-[#0F172A] hover:bg-white"
                 }`}
               >
                 {d.label}
@@ -65,7 +62,7 @@ export default function PlacementAnalyticsDemoPage() {
           </GlassCard>
           <GlassCard className="p-5" accent="violet">
             <p className="text-xs text-[#AAB6D3]">Verified Offers</p>
-            <p className="mt-2 text-3xl font-extrabold text-white">{stats.offers}</p>
+            <p className="mt-2 text-3xl font-extrabold text-white">{stats.activeOffers}</p>
           </GlassCard>
           <GlassCard className="p-5" accent="cyan">
             <p className="text-xs text-[#AAB6D3]">Cohort Readiness</p>

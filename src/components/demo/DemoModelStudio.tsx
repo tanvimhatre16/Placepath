@@ -29,6 +29,15 @@ import {
   PeerExchangeDemo,
   RoadmapGeneratorDemo,
 } from "./FeatureDemoTabs";
+import {
+  DEMO_DRIVES,
+  DEPARTMENT_COHORT_STATS,
+  computeReadinessIndex,
+  identifyPrimaryGap,
+  scoreDrivesForStudent,
+  type DepartmentId,
+  type TargetTrack,
+} from "@/lib/readiness-engine";
 
 type DemoRole =
   | "student"
@@ -38,7 +47,6 @@ type DemoRole =
   | "patterns"
   | "coordinator"
   | "leadership";
-type TargetTrack = "sde" | "data" | "fintech";
 
 const MODULE_TO_TAB: Record<string, DemoRole> = {
   "placement-readiness-passport": "student",
@@ -54,94 +62,6 @@ const MODULE_TO_TAB: Record<string, DemoRole> = {
   "interview-experience-verification": "coordinator",
   "placement-intelligence-dashboard": "leadership",
 };
-
-interface DriveCandidate {
-  id: string;
-  company: string;
-  role: string;
-  packageLpa: string;
-  minCgpa: number;
-  minDsa: number;
-  minCore: number;
-  track: TargetTrack;
-  rounds: string[];
-  focusTip: string;
-}
-
-const DEMO_DRIVES: DriveCandidate[] = [
-  {
-    id: "cloudscale",
-    company: "CloudScale Systems",
-    role: "Software Engineer I",
-    packageLpa: "18.5 LPA",
-    minCgpa: 7.8,
-    minDsa: 70,
-    minCore: 65,
-    track: "sde",
-    rounds: ["OA: 2 Medium DSA + 10 CS MCQs", "Tech 1: Trees & API Design", "Tech 2: Distributed Cache Debug"],
-    focusTip: "Focus on Sliding Window, Graphs, and REST latency trade-offs.",
-  },
-  {
-    id: "novadata",
-    company: "NovaData AI",
-    role: "ML & Data Platform Engineer",
-    packageLpa: "21.0 LPA",
-    minCgpa: 8.0,
-    minDsa: 68,
-    minCore: 72,
-    track: "data",
-    rounds: ["OA: SQL + Python Data Pipelines", "Tech 1: Feature Store & Vector Search", "Hiring Manager: Case Study"],
-    focusTip: "Review SQL window functions, indexing, and model evaluation metrics.",
-  },
-  {
-    id: "finedge",
-    company: "FinEdge Labs",
-    role: "Backend FinTech Associate",
-    packageLpa: "16.0 LPA",
-    minCgpa: 7.5,
-    minDsa: 65,
-    minCore: 70,
-    track: "fintech",
-    rounds: ["OA: 2 DSA + Concurrency MCQs", "Tech 1: ACID Transactions & Locks", "Tech 2: Ledger System Design"],
-    focusTip: "Prioritize DBMS isolation levels, idempotency keys, and concurrency.",
-  },
-  {
-    id: "nexora",
-    company: "Nexora Cloud",
-    role: "Full-Stack Product Engineer",
-    packageLpa: "14.2 LPA",
-    minCgpa: 7.0,
-    minDsa: 58,
-    minCore: 55,
-    track: "sde",
-    rounds: ["OA: React State + 1 Array DSA", "Tech 1: Live Component Refactor", "Culture & Evidence Review"],
-    focusTip: "Bring 2 deployed projects into your Placement Evidence portfolio.",
-  },
-  {
-    id: "quantpulse",
-    company: "QuantPulse Analytics",
-    role: "Quantitative Analyst Intern",
-    packageLpa: "24.0 LPA",
-    minCgpa: 8.4,
-    minDsa: 80,
-    minCore: 78,
-    track: "fintech",
-    rounds: ["OA: Probability + Dynamic Programming", "Tech 1: Stochastic & Graph DP", "Partner Round"],
-    focusTip: "Drill expected-value puzzles and 2D Dynamic Programming.",
-  },
-  {
-    id: "vectormind",
-    company: "VectorMind Labs",
-    role: "Applied AI Engineer",
-    packageLpa: "19.5 LPA",
-    minCgpa: 7.6,
-    minDsa: 64,
-    minCore: 68,
-    track: "data",
-    rounds: ["OA: Python + RAG Architecture", "Tech 1: Eval Harness & Latency", "System Deep-Dive"],
-    focusTip: "Highlight retrieval evaluation, chunking, and streaming APIs.",
-  },
-];
 
 const COORDINATOR_DRIVES = [
   { id: "d1", company: "CloudScale Systems", dept: "CSE / IT", eligible: 184, shortlisted: 42, status: "Shortlisting" },
@@ -171,36 +91,13 @@ export function DemoModelStudio() {
   const [syncCompleted, setSyncCompleted] = useState(false);
 
   // Leadership simulator state
-  const [selectedDept, setSelectedDept] = useState<"all" | "cse" | "ece" | "aids">("all");
+  const [selectedDept, setSelectedDept] = useState<DepartmentId>("all");
 
   const modelOutput = useMemo(() => {
-    const cgpaNorm = Math.min(100, Math.max(0, ((cgpa - 5) / 5) * 100));
-    const readinessIndex = Math.round(cgpaNorm * 0.28 + dsaScore * 0.4 + coreScore * 0.32);
-
-    const scoredDrives = DEMO_DRIVES.map((drive) => {
-      const meetsCgpa = cgpa >= drive.minCgpa;
-      const dsaGap = Math.max(0, drive.minDsa - dsaScore);
-      const coreGap = Math.max(0, drive.minCore - coreScore);
-      const trackBonus = drive.track === track ? 12 : 0;
-      const rawMatch =
-        90 -
-        dsaGap * 0.9 -
-        coreGap * 0.8 -
-        (meetsCgpa ? 0 : (drive.minCgpa - cgpa) * 28) +
-        trackBonus;
-      const matchPercent = Math.min(98, Math.max(24, Math.round(rawMatch)));
-      const eligible = meetsCgpa && dsaGap <= 8 && coreGap <= 8;
-
-      return { ...drive, matchPercent, eligible, meetsCgpa };
-    }).sort((a, b) => b.matchPercent - a.matchPercent);
-
+    const readinessIndex = computeReadinessIndex({ cgpa, dsaScore, coreScore });
+    const scoredDrives = scoreDrivesForStudent({ cgpa, dsaScore, coreScore, track });
     const eligibleCount = scoredDrives.filter((d) => d.eligible).length;
-    const weakestArea =
-      dsaScore < coreScore
-        ? "DSA & Timed Problem Solving"
-        : coreScore < 75
-          ? "System Design & Core CS (OS / DBMS)"
-          : "Mock Interview Polish & Evidence";
+    const weakestArea = identifyPrimaryGap(dsaScore, coreScore);
 
     return {
       readinessIndex,
@@ -214,15 +111,7 @@ export function DemoModelStudio() {
     modelOutput.scoredDrives.find((d) => d.id === selectedDriveId) ??
     modelOutput.scoredDrives[0];
 
-  const deptMetrics = useMemo(() => {
-    const map = {
-      all: { placed: "86%", avgCtc: "14.8 LPA", activeOffers: "412", readiness: "84 / 100" },
-      cse: { placed: "93%", avgCtc: "17.4 LPA", activeOffers: "198", readiness: "89 / 100" },
-      aids: { placed: "90%", avgCtc: "16.9 LPA", activeOffers: "114", readiness: "87 / 100" },
-      ece: { placed: "78%", avgCtc: "11.6 LPA", activeOffers: "100", readiness: "76 / 100" },
-    };
-    return map[selectedDept];
-  }, [selectedDept]);
+  const deptMetrics = DEPARTMENT_COHORT_STATS[selectedDept];
 
   return (
     <div className="cosmic-grid-bg min-h-screen text-[#0F172A]">

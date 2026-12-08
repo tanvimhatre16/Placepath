@@ -5,14 +5,10 @@ import { BadgeCheck, Building2, Play, RefreshCw } from "lucide-react";
 import { FeatureDemoShell } from "@/components/features/FeatureDemoShell";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { Button } from "@/components/ui/Button";
-
-const TARGET_COMPANIES = [
-  { name: "CloudScale Systems", role: "SDE I", ctc: "18.5 LPA", minCgpa: 7.8, minDsa: 70, minCore: 65 },
-  { name: "NovaData AI", role: "ML & Data Engineer", ctc: "21.0 LPA", minCgpa: 8.0, minDsa: 68, minCore: 72 },
-  { name: "FinEdge Labs", role: "Backend FinTech", ctc: "16.0 LPA", minCgpa: 7.5, minDsa: 65, minCore: 70 },
-  { name: "Nexora Cloud", role: "Full-Stack Engineer", ctc: "14.2 LPA", minCgpa: 7.0, minDsa: 58, minCore: 55 },
-  { name: "QuantPulse Analytics", role: "Quant Analyst", ctc: "24.0 LPA", minCgpa: 8.4, minDsa: 80, minCore: 78 },
-];
+import {
+  computeReadinessIndex,
+  scoreDrivesForStudent,
+} from "@/lib/readiness-engine";
 
 export default function ReadinessPassportDemoPage() {
   const [cgpa, setCgpa] = useState(8.2);
@@ -22,24 +18,17 @@ export default function ReadinessPassportDemoPage() {
   const [runs, setRuns] = useState(1);
 
   const result = useMemo(() => {
-    const cgpaScore = Math.min(100, Math.max(0, ((cgpa - 5) / 5) * 100));
-    const projectScore = Math.min(100, projects * 22);
-    const passportScore = Math.round(
-      cgpaScore * 0.25 + dsa * 0.35 + core * 0.25 + projectScore * 0.15
-    );
-
-    const companies = TARGET_COMPANIES.map((c) => {
-      const meetsCgpa = cgpa >= c.minCgpa;
-      const dsaGap = Math.max(0, c.minDsa - dsa);
-      const coreGap = Math.max(0, c.minCore - core);
-      const match = Math.min(
-        98,
-        Math.max(25, Math.round(92 - dsaGap * 0.9 - coreGap * 0.8 - (meetsCgpa ? 0 : (c.minCgpa - cgpa) * 28)))
-      );
-      const eligible = meetsCgpa && dsaGap <= 8 && coreGap <= 8;
-      return { ...c, match, eligible };
-    }).sort((a, b) => b.match - a.match);
-
+    const passportScore = computeReadinessIndex({
+      cgpa,
+      dsaScore: dsa,
+      coreScore: core,
+      projectCount: projects,
+    });
+    const companies = scoreDrivesForStudent({
+      cgpa,
+      dsaScore: dsa,
+      coreScore: core,
+    });
     return { passportScore, companies };
   }, [cgpa, dsa, core, projects]);
 
@@ -176,18 +165,18 @@ export default function ReadinessPassportDemoPage() {
             <div className="mt-4 space-y-2.5">
               {result.companies.map((c) => (
                 <div
-                  key={c.name}
+                  key={c.id}
                   className="flex items-center justify-between rounded-xl border border-white/10 bg-[#05091F]/80 px-4 py-3"
                 >
                   <div>
-                    <p className="text-sm font-bold text-white">{c.name}</p>
+                    <p className="text-sm font-bold text-white">{c.company}</p>
                     <p className="text-xs text-[#AAB6D3]">
-                      {c.role} · {c.ctc} (Min {c.minCgpa} CGPA)
+                      {c.role} · {c.packageLpa} (Min {c.minCgpa} CGPA)
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="font-mono text-sm font-bold text-[#24D8FF]">
-                      {c.match}% match
+                      {c.matchPercent}% match
                     </p>
                     <p className="text-[11px] text-[#AAB6D3]">
                       {c.eligible ? "Eligible" : "Needs Prep / CGPA"}
