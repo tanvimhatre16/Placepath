@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PlacePath — Futuristic 3D Placement Ecosystem
 
-## Getting Started
+An interactive SaaS landing page for **PlacePath**, an intelligent campus placement ecosystem connecting students, placement coordinators, companies, and institutional analytics across 13 unified modules.
 
-First, run the development server:
+## Tech Stack
+
+- **Framework:** Next.js 16 (App Router) + React 19 + TypeScript
+- **Styling:** Tailwind CSS v4 with custom Midnight Navy (`#05091F`) & Neon/Violet design tokens
+- **3D Scene:** Three.js + `@react-three/fiber` + `@react-three/drei` (100% procedural primitives, instanced meshes, dynamic SSR-safe loading, WebGL fallback)
+- **Motion:** Framer Motion (reveals, hover, modals, floating cards) + GSAP (`useGSAP` + `ScrollTrigger` for the 7-step timeline)
+- **Icons:** Lucide React
+
+## Setup & Run
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Verification Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+```
 
-## Learn More
+## Folder Structure
 
-To learn more about Next.js, take a look at the following resources:
+```text
+src/
+  app/
+    page.tsx              # Main landing page
+    layout.tsx            # Fonts, SEO/OG metadata, skip-to-content link
+    globals.css           # Design tokens & glassmorphism utilities
+    icon.svg              # PlacePath favicon
+    opengraph-image.tsx   # Dynamic Open Graph / Twitter card image
+    privacy/page.tsx      # Draft privacy policy
+    terms/page.tsx        # Draft terms & conditions
+    contact/page.tsx      # Draft contact page
+  components/
+    navigation/           # Navbar, CommandPalette (Cmd/Ctrl+K), DemoModal, PreviewModal
+    hero/                 # Hero copy, CTAs, and 3D campus wrapper
+    campus-3d/            # Procedural R3F scene, Canvas wrapper, SVG WebGL fallback
+    floating-cards/       # 5 illustrative floating glass cards
+    pathai/               # Accessible floating PathAI chatbox
+    features/             # 6 Feature Cards
+    process/              # 7-step GSAP ScrollTrigger timeline
+    ecosystem/            # 3 Ecosystem cards, 13-module Constellation, Final CTA
+    footer/               # Footer links
+    ui/                   # Button, GlassCard, PlacePathLogo
+  hooks/
+    useReducedMotion.ts
+    useWebGLSupport.ts
+  lib/
+    demo-data.ts          # All synthetic demo data & 13 modules
+    pathai/               # ChatProvider interface & MockPathAIProvider
+    utils.ts
+  types/
+    placepath.ts
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Editing Demo Data
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+All synthetic/illustrative figures, navigation menus, 13 module descriptions, floating card metrics, sample alerts, and dashboard previews live in `src/lib/demo-data.ts`. Edit that single file to update copy or replace illustrative figures with live data.
 
-## Deploy on Vercel
+## Plugging a Real LLM into PathAI
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+PathAI is decoupled behind `ChatProvider` in `src/lib/pathai/types.ts` and currently uses `MockPathAIProvider` (`src/lib/pathai/mock-provider.ts`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+To connect a live LLM without exposing API keys in client code:
+
+1. Create a server-side Next.js Route Handler at `src/app/api/pathai/route.ts`:
+   - Read your API key from a server-only environment variable such as `GEMINI_API_KEY` or `OPENAI_API_KEY` in `.env.local` (never prefix it with `NEXT_PUBLIC_`).
+   - Validate the incoming `{ message, history }` payload and forward it to your LLM SDK on the server.
+2. Add a `ServerRouteProvider` in `src/lib/pathai/` implementing `ChatProvider` that `POST`s to `/api/pathai`.
+3. Update `getPathAIProvider()` in `src/lib/pathai/index.ts` to return `new ServerRouteProvider()` when `NEXT_PUBLIC_PATHAI_LIVE === "true"`.
