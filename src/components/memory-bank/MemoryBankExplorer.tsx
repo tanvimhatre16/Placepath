@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   BadgeCheck,
+  Bookmark,
   BookOpen,
   Building2,
   Plus,
   Search,
   Sparkles,
+  ThumbsUp,
   X,
 } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -230,11 +232,58 @@ const DIFFICULTY_STYLES: Record<MemoryBankEntry["difficulty"], string> = {
   Hard: "border-[#A855F7]/45 bg-[#8855FF]/15 text-[#C084FC]",
 };
 
+const CUSTOM_STORAGE_KEY = "placepath_memory_bank_custom_v1";
+const SAVED_STORAGE_KEY = "placepath_memory_bank_saved_v1";
+
 export function MemoryBankExplorer() {
   const [entries, setEntries] = useState<MemoryBankEntry[]>(INITIAL_MEMORY_LOGS);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [upvotedIds, setUpvotedIds] = useState<string[]>([]);
+  const [savedOnly, setSavedOnly] = useState(false);
   const [query, setQuery] = useState("");
   const [difficulty, setDifficulty] = useState<"All" | "Easy" | "Medium" | "Hard">("All");
   const [showUpload, setShowUpload] = useState(false);
+
+  // Hydrate persisted custom logs & saved bookmarks from localStorage
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const rawCustom = localStorage.getItem(CUSTOM_STORAGE_KEY);
+        if (rawCustom) {
+          const parsed = JSON.parse(rawCustom) as MemoryBankEntry[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setEntries([...parsed, ...INITIAL_MEMORY_LOGS]);
+          }
+        }
+        const rawSaved = localStorage.getItem(SAVED_STORAGE_KEY);
+        if (rawSaved) {
+          const parsedSaved = JSON.parse(rawSaved) as string[];
+          if (Array.isArray(parsedSaved)) setSavedIds(parsedSaved);
+        }
+      } catch {
+        // Ignore storage errors in restricted environments
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const toggleSave = (id: string) => {
+    setSavedIds((prev) => {
+      const next = prev.includes(id)
+        ? prev.filter((x) => x !== id)
+        : [...prev, id];
+      try {
+        localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const toggleUpvote = (id: string) => {
+    setUpvotedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
 
   // Upload form state
   const [company, setCompany] = useState("");
@@ -248,6 +297,7 @@ export function MemoryBankExplorer() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return entries.filter((entry) => {
+      if (savedOnly && !savedIds.includes(entry.id)) return false;
       if (difficulty !== "All" && entry.difficulty !== difficulty) return false;
       if (!q) return true;
       return (
@@ -259,7 +309,7 @@ export function MemoryBankExplorer() {
         )
       );
     });
-  }, [entries, query, difficulty]);
+  }, [entries, query, difficulty, savedOnly, savedIds]);
 
   const handleUpload = (e: React.FormEvent) => {
     e.preventDefault();
@@ -288,11 +338,20 @@ export function MemoryBankExplorer() {
       ],
       takeaway:
         takeaway.trim() ||
-        "Added in local demo session (not persisted to a backend).",
-      contributor: "You · Demo Session",
+        "Saved locally in your browser session.",
+      contributor: "You · Local Session",
     };
 
-    setEntries((prev) => [newEntry, ...prev]);
+    setEntries((prev) => {
+      const updated = [newEntry, ...prev];
+      const customOnly = updated.filter((item) =>
+        item.id.startsWith("mb-custom-")
+      );
+      try {
+        localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(customOnly));
+      } catch {}
+      return updated;
+    });
     setCompany("");
     setRole("");
     setCtc("");
@@ -380,6 +439,18 @@ export function MemoryBankExplorer() {
                   {lvl}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => setSavedOnly((v) => !v)}
+                className={`ml-1 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  savedOnly
+                    ? "bg-[#8855FF] text-white"
+                    : "text-[#AAB6D3] hover:text-white"
+                }`}
+              >
+                <Bookmark className="h-3 w-3" aria-hidden="true" />
+                Saved ({savedIds.length})
+              </button>
             </div>
           </div>
         </div>
@@ -489,13 +560,40 @@ export function MemoryBankExplorer() {
                       {entry.ctc}
                     </span>
                   </div>
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                      DIFFICULTY_STYLES[entry.difficulty]
-                    }`}
-                  >
-                    {entry.difficulty}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                        DIFFICULTY_STYLES[entry.difficulty]
+                      }`}
+                    >
+                      {entry.difficulty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleUpvote(entry.id)}
+                      aria-label={`Mark ${entry.company} helpful`}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                        upvotedIds.includes(entry.id)
+                          ? "border-[#24D8FF] bg-[#24D8FF]/15 text-[#24D8FF]"
+                          : "border-white/15 bg-white/5 text-[#AAB6D3] hover:text-white"
+                      }`}
+                    >
+                      <ThumbsUp className="h-3 w-3" aria-hidden="true" />
+                      <span>{upvotedIds.includes(entry.id) ? 13 : 12}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleSave(entry.id)}
+                      aria-label={`Bookmark ${entry.company}`}
+                      className={`rounded-full border p-1 transition-colors cursor-pointer ${
+                        savedIds.includes(entry.id)
+                          ? "border-[#A855F7] bg-[#8855FF]/20 text-[#C084FC]"
+                          : "border-white/15 bg-white/5 text-[#AAB6D3] hover:text-white"
+                      }`}
+                    >
+                      <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
 
                 <p className="mt-1 text-xs text-[#AAB6D3]">

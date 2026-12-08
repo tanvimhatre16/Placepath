@@ -15,38 +15,43 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#05091F",
+  themeColor: "#5C8CD6",
   width: "device-width",
   initialScale: 1,
 };
 
+const SITE_TITLE =
+  "PlacePath — Crack Campus Placements With Verified Intelligence";
+const SITE_DESCRIPTION =
+  "Verified senior interview logs, company-specific readiness scores, and adaptive preparation roadmaps for campus placements.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+    process.env.NEXT_PUBLIC_SITE_URL ??
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : "https://placepath.vercel.app")
   ),
-  title: "PlacePath — Your Placement Journey. Connected. Intelligent. Limitless.",
-  description:
-    "One intelligent ecosystem connecting placement opportunities, company insights, interview experiences and personalized preparation across 13 unified modules.",
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
   keywords: [
     "PlacePath",
-    "campus placement ecosystem",
+    "campus placement platform",
     "interview memory bank",
-    "placement readiness",
+    "placement readiness passport",
     "PathAI",
-    "coordinator hub",
+    "preparation roadmap",
   ],
   openGraph: {
-    title: "PlacePath — Intelligent Campus Placement Ecosystem",
-    description:
-      "Connect students, placement coordinators, companies, and institutional analytics in one intelligent ecosystem.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     type: "website",
     siteName: "PlacePath",
   },
   twitter: {
     card: "summary_large_image",
-    title: "PlacePath — Smarter Placements. Stronger You.",
-    description:
-      "One intelligent ecosystem connecting placement opportunities, company insights, interview experiences and personalized preparation.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
 };
 

@@ -39,10 +39,10 @@ export function LandingPageClient() {
             setPreviewTarget({ kind: "module", id: moduleId })
           }
         />
+        <DemoShowcaseSection />
         <FeaturesSection onOpenPreview={(target) => setPreviewTarget(target)} />
         <ProcessTimeline />
         <EcosystemSection onOpenPreview={(target) => setPreviewTarget(target)} />
-        <DemoShowcaseSection />
         <FinalCTA onGetStarted={() => setDemoOpen(true)} />
       </main>
 

@@ -26,7 +26,7 @@ const SAMPLE_DRIVES = [
     company: "FinEdge Labs",
     role: "Backend FinTech Associate",
     ctc: "16.0 LPA",
-    cutoff: "7.5+ CGPA · All Circuit",
+    cutoff: "7.5+ CGPA · All Branches",
     rounds: "DSA + Concurrency OA → ACID & Locks → Ledger Design",
     accent: "blue" as const,
   },
