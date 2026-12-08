@@ -128,7 +128,7 @@ export function Navbar({
   return (
     <header
       ref={navRef}
-      className="sticky top-0 z-40 border-b border-white/10 bg-[#05091F]/75 backdrop-blur-xl"
+      className="sticky top-0 z-40 border-b border-white/15 bg-[#5A89D4]/85 backdrop-blur-xl"
     >
       <nav
         aria-label="Primary navigation"
@@ -157,8 +157,8 @@ export function Navbar({
                     href={group.href}
                     className={
                       isHome
-                        ? "rounded-full bg-gradient-to-r from-[#258BFF] to-[#8855FF] px-4 py-1.5 text-sm font-semibold text-white shadow-[0_0_20px_-4px_rgba(37,139,255,0.75)] transition-all hover:brightness-110"
-                        : "rounded-full px-3.5 py-2 text-sm font-medium text-[#AAB6D3] transition-colors hover:bg-white/5 hover:text-white"
+                        ? "rounded-full bg-white/20 px-3.5 py-1.5 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/30"
+                        : "rounded-full px-3.5 py-2 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white"
                     }
                   >
                     {group.label}
@@ -185,7 +185,7 @@ export function Navbar({
                     setOpenMenuId((prev) => (prev === group.id ? null : group.id))
                   }
                   onKeyDown={(e) => handleTriggerKeyDown(e, group.id)}
-                  className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-[#AAB6D3] transition-colors hover:bg-white/5 hover:text-white cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
                 >
                   <span>{group.label}</span>
                   <ChevronDown
@@ -266,13 +266,13 @@ export function Navbar({
             type="button"
             onClick={onOpenSearch}
             aria-label="Open search command palette"
-            className="hidden w-52 items-center justify-between gap-2 rounded-full border border-white/15 bg-[#0A1230]/85 px-3.5 py-1.5 text-xs text-[#AAB6D3] transition-colors hover:border-[#24D8FF]/45 hover:text-white sm:inline-flex cursor-pointer"
+            className="hidden w-44 items-center justify-between gap-2 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs text-white/90 transition-colors hover:bg-white/20 sm:inline-flex cursor-pointer"
           >
             <span className="flex items-center gap-2 truncate">
-              <Search className="h-3.5 w-3.5 shrink-0 text-[#24D8FF]" aria-hidden="true" />
-              <span className="truncate">Search companies, skills...</span>
+              <Search className="h-3.5 w-3.5 shrink-0 text-white" aria-hidden="true" />
+              <span className="truncate">Search...</span>
             </span>
-            <kbd className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-[#AAB6D3]">
+            <kbd className="rounded border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white">
               ⌘K
             </kbd>
           </button>
@@ -296,7 +296,7 @@ export function Navbar({
                 setAlertsOpen((prev) => !prev);
                 setOpenMenuId(null);
               }}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-[#0A1230]/80 text-[#AAB6D3] transition-colors hover:border-[#24D8FF]/45 hover:text-white cursor-pointer"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20 cursor-pointer"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               <span
@@ -343,13 +343,13 @@ export function Navbar({
             )}
           </div>
 
-          <Button
-            size="sm"
+          <button
+            type="button"
             onClick={onOpenDemoModal}
-            className="hidden sm:inline-flex"
+            className="hidden rounded-lg bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] shadow-sm transition-colors hover:bg-white/90 sm:inline-flex cursor-pointer"
           >
-            Login / Get Started
-          </Button>
+            Get Started
+          </button>
 
           {/* Mobile Hamburger */}
           <button

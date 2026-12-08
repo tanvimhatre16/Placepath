@@ -45,16 +45,16 @@ export function EcosystemSection({ onOpenPreview }: EcosystemSectionProps) {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#24D8FF]">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#1E3A8A]">
             Unified Architecture
           </p>
           <h2
             id="ecosystem-heading"
-            className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl"
+            className="mt-2 text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl"
           >
             Three Stakeholders. One Connected Ecosystem.
           </h2>
-          <p className="mt-3 text-base text-[#AAB6D3]">
+          <p className="mt-3 text-base text-[#1E293B]">
             Students, placement coordinators, and institutional leaders operate on
             the same verified source of truth.
           </p>

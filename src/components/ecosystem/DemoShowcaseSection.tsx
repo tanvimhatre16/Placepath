@@ -63,16 +63,16 @@ export function DemoShowcaseSection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#24D8FF]">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#1E3A8A]">
               Live Demo Information · Synthetic Campus Dataset
             </p>
             <h2
               id="demo-data-heading"
-              className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl"
+              className="mt-2 text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl"
             >
               Sample Campus Drives &amp; Verified Interview Logs
             </h2>
-            <p className="mt-3 text-base text-[#AAB6D3]">
+            <p className="mt-3 text-base text-[#1E293B]">
               Explore realistic illustrative placement records powering the
               PlacePath sandbox, or adjust parameters in the interactive model.
             </p>

@@ -62,18 +62,18 @@ export function FeaturesSection({ onOpenPreview }: FeaturesSectionProps) {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#24D8FF]">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#1E3A8A]">
             Core Capabilities
           </p>
           <h2
             id="features-heading"
-            className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl"
+            className="mt-2 text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl"
           >
             Built for Every Stage of Campus Placements
           </h2>
-          <p className="mt-3 text-base text-[#AAB6D3]">
+          <p className="mt-3 text-base text-[#1E293B]">
             Six entry points into one unified placement intelligence platform.
-            Select any card to inspect a preview of planned functionality.
+            Launch any feature&apos;s dedicated interactive demo model below.
           </p>
         </div>
 
