@@ -144,17 +144,22 @@ export function Navbar({
         </Link>
 
         {/* Centre: Desktop Menu */}
-        <ul className="hidden items-center gap-1 lg:flex">
+        <ul className="hidden items-center gap-1.5 lg:flex">
           {NAV_MENUS.map((group) => {
             const hasItems = Boolean(group.items?.length);
             const isOpen = openMenuId === group.id;
 
             if (!hasItems && group.href) {
+              const isHome = group.id === "home";
               return (
                 <li key={group.id}>
                   <a
                     href={group.href}
-                    className="rounded-lg px-3.5 py-2 text-sm font-medium text-[#AAB6D3] transition-colors hover:bg-white/5 hover:text-white"
+                    className={
+                      isHome
+                        ? "rounded-full bg-gradient-to-r from-[#258BFF] to-[#8855FF] px-4 py-1.5 text-sm font-semibold text-white shadow-[0_0_20px_-4px_rgba(37,139,255,0.75)] transition-all hover:brightness-110"
+                        : "rounded-full px-3.5 py-2 text-sm font-medium text-[#AAB6D3] transition-colors hover:bg-white/5 hover:text-white"
+                    }
                   >
                     {group.label}
                   </a>
@@ -261,10 +266,12 @@ export function Navbar({
             type="button"
             onClick={onOpenSearch}
             aria-label="Open search command palette"
-            className="hidden items-center gap-2 rounded-xl border border-white/15 bg-[#0A1230]/80 px-3 py-1.5 text-xs text-[#AAB6D3] transition-colors hover:border-[#24D8FF]/45 hover:text-white sm:inline-flex cursor-pointer"
+            className="hidden w-52 items-center justify-between gap-2 rounded-full border border-white/15 bg-[#0A1230]/85 px-3.5 py-1.5 text-xs text-[#AAB6D3] transition-colors hover:border-[#24D8FF]/45 hover:text-white sm:inline-flex cursor-pointer"
           >
-            <Search className="h-3.5 w-3.5 text-[#24D8FF]" aria-hidden="true" />
-            <span>Search</span>
+            <span className="flex items-center gap-2 truncate">
+              <Search className="h-3.5 w-3.5 shrink-0 text-[#24D8FF]" aria-hidden="true" />
+              <span className="truncate">Search companies, skills...</span>
+            </span>
             <kbd className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-[#AAB6D3]">
               ⌘K
             </kbd>

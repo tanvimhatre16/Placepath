@@ -2,7 +2,8 @@
 
 import React from "react";
 import dynamic from "next/dynamic";
-import { ArrowRight, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Play, Sparkles } from "lucide-react";
 import { SITE_META } from "@/lib/demo-data";
 import { Button } from "@/components/ui/Button";
 import { CampusFallback } from "@/components/campus-3d/CampusFallback";
@@ -19,9 +20,10 @@ const CampusCanvas = dynamic(
 
 interface HeroSectionProps {
   onGetStarted: () => void;
+  onInspectModule?: (moduleId: string) => void;
 }
 
-export function HeroSection({ onGetStarted }: HeroSectionProps) {
+export function HeroSection({ onGetStarted, onInspectModule }: HeroSectionProps) {
   const scrollToFeatures = () => {
     document.querySelector("#features")?.scrollIntoView({ behavior: "smooth" });
   };
@@ -65,6 +67,13 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
               Explore PlacePath
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
+            <Link
+              href="/demo"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#24D8FF]/45 bg-[#0A1230]/80 px-5 text-sm font-semibold text-white transition-all hover:border-[#24D8FF] hover:bg-[#258BFF]/20"
+            >
+              <Play className="h-4 w-4 text-[#24D8FF]" aria-hidden="true" />
+              Run Demo Model
+            </Link>
             <Button variant="secondary" size="lg" onClick={onGetStarted}>
               Get Started
             </Button>
@@ -86,7 +95,7 @@ export function HeroSection({ onGetStarted }: HeroSectionProps) {
           </p>
 
           <div className="relative h-[340px] w-full sm:h-[420px] lg:h-[490px]">
-            <CampusCanvas />
+            <CampusCanvas onInspectModule={onInspectModule} />
             <FloatingCampusCards />
           </div>
         </div>

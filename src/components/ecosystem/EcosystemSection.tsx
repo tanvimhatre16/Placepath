@@ -1,12 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { ArrowUpRight, CheckCircle2, Layers } from "lucide-react";
 import { ECOSYSTEM_PILLARS, PLACEPATH_MODULES } from "@/lib/demo-data";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import type { PreviewTarget } from "@/components/navigation/PreviewModal";
+
+const EcosystemConstellation3D = dynamic(
+  () =>
+    import("./EcosystemConstellation3D").then(
+      (m) => m.EcosystemConstellation3D
+    ),
+  { ssr: false }
+);
 
 interface EcosystemSectionProps {
   onOpenPreview: (target: PreviewTarget) => void;
@@ -142,8 +151,14 @@ export function EcosystemSection({ onOpenPreview }: EcosystemSectionProps) {
             </button>
           </div>
 
-          {/* Connected Node Grid */}
-          <div className="relative mt-6">
+          {/* Interactive 3D Module Constellation + Connected Node Grid */}
+          <div className="relative mt-6 space-y-5">
+            <EcosystemConstellation3D
+              activeModuleId={activeModuleId}
+              onSelectModule={setActiveModuleId}
+              onOpenModule={(id) => onOpenPreview({ kind: "module", id })}
+            />
+
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
               {PLACEPATH_MODULES.map((mod, idx) => {
                 const isSelected = mod.id === activeModuleId;

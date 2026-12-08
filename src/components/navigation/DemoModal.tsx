@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { X, CheckCircle2, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { X, CheckCircle2, Sparkles, Play } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 interface DemoModalProps {
@@ -81,6 +82,15 @@ export function DemoModal({ open, onClose }: DemoModalProps) {
         <p className="mt-1.5 text-xs font-medium text-[#AAB6D3]">
           Early-access demo. No data is submitted or stored.
         </p>
+
+        <Link
+          href="/demo"
+          onClick={handleClose}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#24D8FF]/45 bg-gradient-to-r from-[#258BFF]/25 to-[#8855FF]/25 px-4 py-2.5 text-xs font-semibold text-white transition-all hover:border-[#24D8FF] hover:brightness-110"
+        >
+          <Play className="h-3.5 w-3.5 text-[#24D8FF]" aria-hidden="true" />
+          <span>Run Interactive Demo Model Now</span>
+        </Link>
 
         {submitted ? (
           <div className="mt-6 rounded-xl border border-[#24D8FF]/30 bg-[#05091F]/70 p-5 text-center">

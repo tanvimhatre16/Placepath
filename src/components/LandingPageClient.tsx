@@ -12,6 +12,7 @@ import { HeroSection } from "@/components/hero/HeroSection";
 import { FeaturesSection } from "@/components/features/FeaturesSection";
 import { ProcessTimeline } from "@/components/process/ProcessTimeline";
 import { EcosystemSection } from "@/components/ecosystem/EcosystemSection";
+import { DemoShowcaseSection } from "@/components/ecosystem/DemoShowcaseSection";
 import { FinalCTA } from "@/components/ecosystem/FinalCTA";
 import { Footer } from "@/components/footer/Footer";
 import { PathAIChatbox } from "@/components/pathai/PathAIChatbox";
@@ -32,10 +33,16 @@ export function LandingPageClient() {
       />
 
       <main id="main-content" className="flex-1">
-        <HeroSection onGetStarted={() => setDemoOpen(true)} />
+        <HeroSection
+          onGetStarted={() => setDemoOpen(true)}
+          onInspectModule={(moduleId) =>
+            setPreviewTarget({ kind: "module", id: moduleId })
+          }
+        />
         <FeaturesSection onOpenPreview={(target) => setPreviewTarget(target)} />
         <ProcessTimeline />
         <EcosystemSection onOpenPreview={(target) => setPreviewTarget(target)} />
+        <DemoShowcaseSection />
         <FinalCTA onGetStarted={() => setDemoOpen(true)} />
       </main>
 

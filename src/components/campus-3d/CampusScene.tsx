@@ -1,13 +1,104 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+
+export type CameraPresetId = "overview" | "hub" | "aerial" | "campus";
+
+export interface CampusBuildingInfo {
+  id: string;
+  name: string;
+  subtitle: string;
+  moduleId: string;
+  pos: [number, number, number];
+  size: [number, number, number];
+  accent: string;
+}
+
+export const CAMPUS_BUILDINGS: CampusBuildingInfo[] = [
+  {
+    id: "company-dna",
+    name: "Company DNA Lab",
+    subtitle: "48+ hiring profiles & round weights",
+    moduleId: "company-dna-profile",
+    pos: [-2.0, 0.58, -1.1],
+    size: [1.05, 1.16, 0.9],
+    accent: "#258BFF",
+  },
+  {
+    id: "readiness-core",
+    name: "Readiness Passport Tower",
+    subtitle: "Live skill index & eligibility",
+    moduleId: "placement-readiness-passport",
+    pos: [2.05, 0.72, -1.0],
+    size: [1.1, 1.44, 0.95],
+    accent: "#8855FF",
+  },
+  {
+    id: "peer-exchange",
+    name: "Peer Exchange Commons",
+    subtitle: "Collaborative prep pods & mocks",
+    moduleId: "peer-skill-exchange",
+    pos: [-1.85, 0.48, 1.35],
+    size: [0.95, 0.96, 0.85],
+    accent: "#24D8FF",
+  },
+  {
+    id: "interview-bank",
+    name: "Interview Memory Vault",
+    subtitle: "Verified round-by-round archives",
+    moduleId: "interview-memory-bank",
+    pos: [1.85, 0.54, 1.3],
+    size: [1.0, 1.08, 0.9],
+    accent: "#A855F7",
+  },
+  {
+    id: "pattern-engine",
+    name: "Pattern Evolution Center",
+    subtitle: "Cohort trend & cutoff analytics",
+    moduleId: "interview-pattern-evolution",
+    pos: [0.0, 0.45, -2.15],
+    size: [1.28, 0.9, 0.8],
+    accent: "#258BFF",
+  },
+];
+
+export const CAMERA_PRESETS: Record<
+  CameraPresetId,
+  { label: string; position: [number, number, number]; target: [number, number, number] }
+> = {
+  overview: {
+    label: "Overview",
+    position: [4.8, 3.6, 5.4],
+    target: [0, 0.25, 0],
+  },
+  hub: {
+    label: "Hub Core",
+    position: [2.1, 2.2, 2.6],
+    target: [0, 0.95, 0],
+  },
+  aerial: {
+    label: "Aerial",
+    position: [0.2, 6.2, 3.4],
+    target: [0, 0, 0],
+  },
+  campus: {
+    label: "Street",
+    position: [-3.9, 1.65, 4.2],
+    target: [0, 0.5, 0],
+  },
+};
 
 interface CampusSceneProps {
   isMobile: boolean;
   reducedMotion: boolean;
+  cameraPreset: CameraPresetId;
+  presetNonce: number;
+  selectedBuildingId: string | null;
+  onSelectBuilding: (building: CampusBuildingInfo | null) => void;
 }
 
 const TREE_POSITIONS: [number, number, number][] = [
@@ -34,18 +125,6 @@ const STUDENT_POSITIONS: [number, number, number][] = [
   [1.45, 0.22, -0.2],
 ];
 
-const BUILDINGS: {
-  pos: [number, number, number];
-  size: [number, number, number];
-  accent: string;
-}[] = [
-  { pos: [-2.0, 0.55, -1.1], size: [1.05, 1.1, 0.9], accent: "#258BFF" },
-  { pos: [2.05, 0.65, -1.0], size: [1.1, 1.3, 0.95], accent: "#8855FF" },
-  { pos: [-1.85, 0.45, 1.35], size: [0.95, 0.9, 0.85], accent: "#24D8FF" },
-  { pos: [1.85, 0.5, 1.3], size: [1.0, 1.0, 0.9], accent: "#A855F7" },
-  { pos: [0.0, 0.42, -2.15], size: [1.25, 0.84, 0.78], accent: "#258BFF" },
-];
-
 function createSeededRandom(seed: number) {
   let s = seed;
   return () => {
@@ -54,35 +133,76 @@ function createSeededRandom(seed: number) {
   };
 }
 
-export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
+export function CampusScene({
+  isMobile,
+  reducedMotion,
+  cameraPreset,
+  presetNonce,
+  selectedBuildingId,
+  onSelectBuilding,
+}: CampusSceneProps) {
   const rootGroupRef = useRef<THREE.Group>(null);
   const holoPRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
+  const outerGyroRef = useRef<THREE.Mesh>(null);
   const particlesRef = useRef<THREE.Points>(null);
+  const pulsesRef = useRef<THREE.InstancedMesh>(null);
   const treesTrunkRef = useRef<THREE.InstancedMesh>(null);
   const treesCrownRef = useRef<THREE.InstancedMesh>(null);
   const studentsRef = useRef<THREE.InstancedMesh>(null);
+  const controlsRef = useRef<OrbitControlsImpl>(null);
+  const buildingRefs = useRef<(THREE.Group | null)[]>([]);
   const pointerOffset = useRef({ x: 0, y: 0 });
+  const isTransitioningCamera = useRef(false);
+  const desiredCamPos = useRef(new THREE.Vector3(...CAMERA_PRESETS.overview.position));
+  const desiredTarget = useRef(new THREE.Vector3(...CAMERA_PRESETS.overview.target));
 
-  const { pointer } = useThree();
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const { pointer, camera } = useThree();
 
-  const particleCount = isMobile ? 150 : 600;
-  const visibleBuildings = isMobile ? BUILDINGS.slice(0, 3) : BUILDINGS;
+  const particleCount = isMobile ? 160 : 620;
+  const visibleBuildings = isMobile ? CAMPUS_BUILDINGS.slice(0, 3) : CAMPUS_BUILDINGS;
   const visibleTrees = isMobile ? TREE_POSITIONS.slice(0, 6) : TREE_POSITIONS;
+
+  // Trigger smooth camera preset transition when preset changes
+  useEffect(() => {
+    const preset = CAMERA_PRESETS[cameraPreset];
+    desiredCamPos.current.set(...preset.position);
+    desiredTarget.current.set(...preset.target);
+    isTransitioningCamera.current = true;
+  }, [cameraPreset, presetNonce]);
+
+  // Cursor feedback on hover
+  useEffect(() => {
+    document.body.style.cursor = hoveredId ? "pointer" : "auto";
+    return () => {
+      document.body.style.cursor = "auto";
+    };
+  }, [hoveredId]);
 
   // Shared geometries & materials for clean reuse and explicit disposal
   const shared = useMemo(() => {
-    const baseGeo = new THREE.CylinderGeometry(3.8, 4.1, 0.24, 32);
-    const baseMat = new THREE.MeshStandardMaterial({
+    const baseGeo = new THREE.CylinderGeometry(3.85, 4.2, 0.26, 48);
+    const baseMat = new THREE.MeshPhysicalMaterial({
       color: "#0A1230",
-      roughness: 0.6,
-      metalness: 0.35,
+      roughness: 0.38,
+      metalness: 0.55,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.25,
     });
 
-    const buildingMat = new THREE.MeshStandardMaterial({
+    const buildingMat = new THREE.MeshPhysicalMaterial({
       color: "#111E4D",
-      roughness: 0.35,
-      metalness: 0.55,
+      roughness: 0.2,
+      metalness: 0.45,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.15,
+    });
+
+    const podiumMat = new THREE.MeshStandardMaterial({
+      color: "#09112C",
+      roughness: 0.5,
+      metalness: 0.4,
     });
 
     const trunkGeo = new THREE.CylinderGeometry(0.04, 0.05, 0.22, 6);
@@ -95,16 +215,23 @@ export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
     const crownMat = new THREE.MeshStandardMaterial({
       color: "#123C69",
       emissive: "#24D8FF",
-      emissiveIntensity: 0.22,
-      roughness: 0.5,
+      emissiveIntensity: 0.24,
+      roughness: 0.45,
     });
 
     const studentGeo = new THREE.CapsuleGeometry(0.05, 0.14, 4, 8);
     const studentMat = new THREE.MeshStandardMaterial({
       color: "#FFFFFF",
       emissive: "#24D8FF",
-      emissiveIntensity: 0.45,
-      roughness: 0.3,
+      emissiveIntensity: 0.5,
+      roughness: 0.25,
+    });
+
+    const pulseGeo = new THREE.SphereGeometry(0.055, 10, 10);
+    const pulseMat = new THREE.MeshBasicMaterial({
+      color: "#24D8FF",
+      transparent: true,
+      opacity: 0.92,
     });
 
     const particleGeo = new THREE.BufferGeometry();
@@ -136,11 +263,10 @@ export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
       size: isMobile ? 0.055 : 0.045,
       vertexColors: true,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.82,
       depthWrite: false,
     });
 
-    // Connection lines from buildings to central hub
     const linePoints: THREE.Vector3[] = [];
     for (const b of visibleBuildings) {
       linePoints.push(new THREE.Vector3(0, 0.22, 0));
@@ -150,19 +276,22 @@ export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
     const pathLineMat = new THREE.LineBasicMaterial({
       color: "#24D8FF",
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.65,
     });
 
     return {
       baseGeo,
       baseMat,
       buildingMat,
+      podiumMat,
       trunkGeo,
       trunkMat,
       crownGeo,
       crownMat,
       studentGeo,
       studentMat,
+      pulseGeo,
+      pulseMat,
       particleGeo,
       particleMat,
       pathLineGeo,
@@ -206,12 +335,15 @@ export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
       shared.baseGeo.dispose();
       shared.baseMat.dispose();
       shared.buildingMat.dispose();
+      shared.podiumMat.dispose();
       shared.trunkGeo.dispose();
       shared.trunkMat.dispose();
       shared.crownGeo.dispose();
       shared.crownMat.dispose();
       shared.studentGeo.dispose();
       shared.studentMat.dispose();
+      shared.pulseGeo.dispose();
+      shared.pulseMat.dispose();
       shared.particleGeo.dispose();
       shared.particleMat.dispose();
       shared.pathLineGeo.dispose();
@@ -219,10 +351,37 @@ export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
     };
   }, [shared]);
 
-  useFrame((state, delta) => {
-    if (reducedMotion) return;
+  const pulseDummy = useMemo(() => new THREE.Object3D(), []);
 
+  useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
+
+    // Smooth camera preset interpolation (works even if reducedMotion is on)
+    if (isTransitioningCamera.current && controlsRef.current) {
+      const alpha = reducedMotion ? 1 : 0.08;
+      camera.position.lerp(desiredCamPos.current, alpha);
+      controlsRef.current.target.lerp(desiredTarget.current, alpha);
+      controlsRef.current.update();
+      if (
+        camera.position.distanceTo(desiredCamPos.current) < 0.03 &&
+        controlsRef.current.target.distanceTo(desiredTarget.current) < 0.03
+      ) {
+        isTransitioningCamera.current = false;
+      }
+    }
+
+    // Smooth hover/select scale on interactive buildings
+    visibleBuildings.forEach((b, i) => {
+      const group = buildingRefs.current[i];
+      if (!group) return;
+      const isHighlighted = hoveredId === b.id || selectedBuildingId === b.id;
+      const targetScale = isHighlighted ? 1.07 : 1;
+      group.scale.x = THREE.MathUtils.lerp(group.scale.x, targetScale, 0.14);
+      group.scale.y = THREE.MathUtils.lerp(group.scale.y, targetScale, 0.14);
+      group.scale.z = THREE.MathUtils.lerp(group.scale.z, targetScale, 0.14);
+    });
+
+    if (reducedMotion) return;
 
     // Smooth pointer-driven subtle tilt
     pointerOffset.current.x = THREE.MathUtils.lerp(
@@ -243,16 +402,37 @@ export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
     }
 
     if (holoPRef.current) {
-      holoPRef.current.position.y = 2.05 + Math.sin(t * 1.6) * 0.1;
+      holoPRef.current.position.y = 2.08 + Math.sin(t * 1.6) * 0.1;
       holoPRef.current.rotation.y += delta * 0.55;
     }
 
     if (ringRef.current) {
-      ringRef.current.rotation.z += delta * 0.35;
+      ringRef.current.rotation.z += delta * 0.42;
+    }
+
+    if (outerGyroRef.current) {
+      outerGyroRef.current.rotation.x += delta * 0.25;
+      outerGyroRef.current.rotation.y -= delta * 0.32;
     }
 
     if (particlesRef.current) {
       particlesRef.current.rotation.y += delta * 0.04;
+    }
+
+    // Animate data-pulse spheres traveling along pathways to central hub
+    if (pulsesRef.current) {
+      visibleBuildings.forEach((b, idx) => {
+        const progress = (t * 0.45 + idx * 0.22) % 1;
+        const x = THREE.MathUtils.lerp(b.pos[0], 0, progress);
+        const z = THREE.MathUtils.lerp(b.pos[2], 0, progress);
+        const arcY = 0.24 + Math.sin(progress * Math.PI) * 0.16;
+        pulseDummy.position.set(x, arcY, z);
+        const s = 0.75 + Math.sin(progress * Math.PI) * 0.5;
+        pulseDummy.scale.setScalar(s);
+        pulseDummy.updateMatrix();
+        pulsesRef.current!.setMatrixAt(idx, pulseDummy.matrix);
+      });
+      pulsesRef.current.instanceMatrix.needsUpdate = true;
     }
   });
 
@@ -261,19 +441,51 @@ export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
       <color attach="background" args={["#05091F"]} />
       <fog attach="fog" args={["#05091F", 9, 18]} />
 
-      {/* Minimal, high-impact studio lighting (no heavy real-time shadow maps) */}
-      <ambientLight intensity={0.7} color="#AAB6D3" />
-      <directionalLight position={[5, 8, 5]} intensity={1.6} color="#FFFFFF" />
-      <pointLight position={[0, 1.8, 0]} intensity={3.2} distance={7} color="#24D8FF" />
-      <pointLight position={[2.8, 2.2, -1.5]} intensity={2.0} distance={6} color="#A855F7" />
+      {/* Procedural Studio IBL Environment (zero external HDRI fetches) */}
+      <Environment resolution={256} frames={1}>
+        <Lightformer
+          form="rect"
+          intensity={2.2}
+          color="#24D8FF"
+          position={[0, 6, 2]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[8, 4, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.6}
+          color="#258BFF"
+          position={[-6, 2, -2]}
+          rotation={[0, Math.PI / 2, 0]}
+          scale={[6, 3, 1]}
+        />
+        <Lightformer
+          form="ring"
+          intensity={1.8}
+          color="#A855F7"
+          position={[5, 3, -3]}
+          target={[0, 0, 0]}
+          scale={[4, 4, 1]}
+        />
+      </Environment>
+
+      {/* Studio Lighting Rig */}
+      <ambientLight intensity={0.55} color="#AAB6D3" />
+      <directionalLight position={[5, 8, 5]} intensity={1.7} color="#FFFFFF" />
+      <pointLight position={[0, 1.8, 0]} intensity={3.4} distance={7.5} color="#24D8FF" />
+      <pointLight position={[2.8, 2.2, -1.5]} intensity={2.2} distance={6.5} color="#A855F7" />
 
       <OrbitControls
+        ref={controlsRef}
         enableZoom={false}
         enablePan={false}
         enableDamping
         dampingFactor={0.05}
-        minPolarAngle={Math.PI / 4}
-        maxPolarAngle={Math.PI / 2.25}
+        minPolarAngle={Math.PI / 5}
+        maxPolarAngle={Math.PI / 2.2}
+        onStart={() => {
+          isTransitioningCamera.current = false;
+        }}
       />
 
       {/* Digital Universe Particle Field */}
@@ -285,67 +497,137 @@ export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
 
       <group ref={rootGroupRef} position={[0, -0.55, 0]}>
         {/* Baked-style contact shadow disc */}
-        <mesh position={[0, -0.14, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[4.4, 32]} />
-          <meshBasicMaterial color="#020512" transparent opacity={0.65} />
+        <mesh position={[0, -0.15, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[4.55, 40]} />
+          <meshBasicMaterial color="#020512" transparent opacity={0.7} />
         </mesh>
 
         {/* Campus Base Platform */}
         <mesh geometry={shared.baseGeo} material={shared.baseMat} position={[0, 0, 0]} />
 
-        {/* Glowing Campus Perimeter Ring */}
-        <mesh position={[0, 0.13, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[3.72, 3.8, 48]} />
-          <meshBasicMaterial color="#258BFF" transparent opacity={0.45} />
+        {/* Glowing Campus Perimeter Rings */}
+        <mesh position={[0, 0.135, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[3.72, 3.82, 64]} />
+          <meshBasicMaterial color="#258BFF" transparent opacity={0.55} />
+        </mesh>
+        <mesh position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[2.55, 2.59, 48]} />
+          <meshBasicMaterial color="#8855FF" transparent opacity={0.3} />
         </mesh>
 
         {/* Illuminated Pathways */}
         <lineSegments geometry={shared.pathLineGeo} material={shared.pathLineMat} />
 
+        {/* Animated Data Pulses along Pathways */}
+        <instancedMesh
+          ref={pulsesRef}
+          args={[shared.pulseGeo, shared.pulseMat, visibleBuildings.length]}
+        />
+
         {/* Central Placement Hub */}
         <group position={[0, 0.15, 0]}>
           <mesh position={[0, 0.45, 0]}>
-            <cylinderGeometry args={[0.55, 0.68, 0.9, 8]} />
-            <meshStandardMaterial
+            <cylinderGeometry args={[0.55, 0.72, 0.9, 8]} />
+            <meshPhysicalMaterial
               color="#0F1E4D"
               emissive="#258BFF"
-              emissiveIntensity={0.38}
-              roughness={0.25}
-              metalness={0.6}
+              emissiveIntensity={0.4}
+              roughness={0.2}
+              metalness={0.65}
+              clearcoat={0.85}
             />
           </mesh>
-          <mesh position={[0, 0.92, 0]}>
+          <mesh position={[0, 0.94, 0]}>
             <cylinderGeometry args={[0.38, 0.5, 0.16, 8]} />
             <meshStandardMaterial
               color="#24D8FF"
               emissive="#24D8FF"
-              emissiveIntensity={0.9}
+              emissiveIntensity={0.95}
             />
           </mesh>
-          {/* Rotating Orbital Ring */}
+          {/* Rotating Orbital Rings (Gyroscope) */}
           <mesh ref={ringRef} position={[0, 0.65, 0]} rotation={[Math.PI / 2.3, 0, 0]}>
-            <torusGeometry args={[1.05, 0.02, 12, 48]} />
-            <meshBasicMaterial color="#24D8FF" transparent opacity={0.7} />
+            <torusGeometry args={[1.08, 0.022, 12, 56]} />
+            <meshBasicMaterial color="#24D8FF" transparent opacity={0.78} />
+          </mesh>
+          <mesh ref={outerGyroRef} position={[0, 0.75, 0]} rotation={[Math.PI / 3.2, 0.4, 0]}>
+            <torusGeometry args={[1.32, 0.016, 10, 56]} />
+            <meshBasicMaterial color="#A855F7" transparent opacity={0.55} />
           </mesh>
         </group>
 
-        {/* Modern Academic Buildings */}
-        {visibleBuildings.map((b, i) => (
-          <group key={i} position={b.pos}>
-            <mesh material={shared.buildingMat}>
-              <boxGeometry args={b.size} />
-            </mesh>
-            {/* Glowing Rooftop Accent Strip */}
-            <mesh position={[0, b.size[1] / 2 + 0.03, 0]}>
-              <boxGeometry args={[b.size[0] * 0.88, 0.05, b.size[2] * 0.88]} />
-              <meshStandardMaterial
-                color={b.accent}
-                emissive={b.accent}
-                emissiveIntensity={0.85}
-              />
-            </mesh>
-          </group>
-        ))}
+        {/* Interactive Modern Academic Buildings */}
+        {visibleBuildings.map((b, i) => {
+          const isHighlighted = hoveredId === b.id || selectedBuildingId === b.id;
+          return (
+            <group
+              key={b.id}
+              ref={(el) => {
+                buildingRefs.current[i] = el;
+              }}
+              position={b.pos}
+              onPointerOver={(e) => {
+                e.stopPropagation();
+                setHoveredId(b.id);
+              }}
+              onPointerOut={(e) => {
+                e.stopPropagation();
+                setHoveredId((prev) => (prev === b.id ? null : prev));
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectBuilding(selectedBuildingId === b.id ? null : b);
+              }}
+            >
+              {/* Tiered Podium Base */}
+              <mesh
+                material={shared.podiumMat}
+                position={[0, -b.size[1] / 2 + 0.07, 0]}
+              >
+                <boxGeometry args={[b.size[0] * 1.12, 0.14, b.size[2] * 1.12]} />
+              </mesh>
+
+              {/* Main Glass-Clad Tower */}
+              <mesh material={shared.buildingMat}>
+                <boxGeometry args={b.size} />
+              </mesh>
+
+              {/* Horizontal Architectural Window Bands */}
+              {[-0.18, 0.12].map((yOff, bandIdx) => (
+                <mesh key={bandIdx} position={[0, yOff * b.size[1], 0]}>
+                  <boxGeometry
+                    args={[b.size[0] + 0.015, 0.055, b.size[2] + 0.015]}
+                  />
+                  <meshStandardMaterial
+                    color={b.accent}
+                    emissive={b.accent}
+                    emissiveIntensity={isHighlighted ? 1.45 : 0.65}
+                  />
+                </mesh>
+              ))}
+
+              {/* Glowing Rooftop Crown */}
+              <mesh position={[0, b.size[1] / 2 + 0.035, 0]}>
+                <boxGeometry args={[b.size[0] * 0.88, 0.055, b.size[2] * 0.88]} />
+                <meshStandardMaterial
+                  color={b.accent}
+                  emissive={b.accent}
+                  emissiveIntensity={isHighlighted ? 1.6 : 0.9}
+                />
+              </mesh>
+
+              {/* Rooftop Beacon Spire */}
+              <mesh position={[0, b.size[1] / 2 + 0.16, 0]}>
+                <cylinderGeometry args={[0.015, 0.025, 0.22, 6]} />
+                <meshStandardMaterial
+                  color={b.accent}
+                  emissive={b.accent}
+                  emissiveIntensity={1.1}
+                />
+              </mesh>
+            </group>
+          );
+        })}
 
         {/* Instanced Trees */}
         <instancedMesh
@@ -366,32 +648,29 @@ export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
         )}
 
         {/* Floating Holographic PlacePath 'P' Symbol */}
-        <group ref={holoPRef} position={[0, 2.05, 0]}>
-          {/* Outer holographic ring */}
+        <group ref={holoPRef} position={[0, 2.08, 0]}>
           <mesh>
-            <torusGeometry args={[0.56, 0.025, 12, 40]} />
+            <torusGeometry args={[0.58, 0.026, 12, 48]} />
             <meshStandardMaterial
               color="#A855F7"
               emissive="#A855F7"
-              emissiveIntensity={1.1}
+              emissiveIntensity={1.15}
             />
           </mesh>
-          {/* Vertical stem of P */}
           <mesh position={[-0.14, 0, 0]}>
             <boxGeometry args={[0.11, 0.56, 0.1]} />
             <meshStandardMaterial
               color="#24D8FF"
               emissive="#24D8FF"
-              emissiveIntensity={1.2}
+              emissiveIntensity={1.25}
             />
           </mesh>
-          {/* Top loop of P */}
           <mesh position={[0.04, 0.14, 0]}>
             <boxGeometry args={[0.28, 0.1, 0.1]} />
             <meshStandardMaterial
               color="#24D8FF"
               emissive="#24D8FF"
-              emissiveIntensity={1.2}
+              emissiveIntensity={1.25}
             />
           </mesh>
           <mesh position={[0.15, 0.05, 0]}>
@@ -399,7 +678,7 @@ export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
             <meshStandardMaterial
               color="#258BFF"
               emissive="#258BFF"
-              emissiveIntensity={1.2}
+              emissiveIntensity={1.25}
             />
           </mesh>
           <mesh position={[0.04, -0.02, 0]}>
@@ -407,7 +686,7 @@ export function CampusScene({ isMobile, reducedMotion }: CampusSceneProps) {
             <meshStandardMaterial
               color="#8855FF"
               emissive="#8855FF"
-              emissiveIntensity={1.2}
+              emissiveIntensity={1.25}
             />
           </mesh>
         </group>

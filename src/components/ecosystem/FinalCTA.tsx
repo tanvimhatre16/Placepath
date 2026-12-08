@@ -3,6 +3,7 @@
 import React from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { GlassCard } from "@/components/ui/GlassCard";
 
 interface FinalCTAProps {
   onGetStarted: () => void;
@@ -20,7 +21,11 @@ export function FinalCTA({ onGetStarted }: FinalCTAProps) {
       className="relative py-16 sm:py-24"
     >
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl glass-panel border border-[#258BFF]/30 px-6 py-14 text-center sm:px-12">
+        <GlassCard
+          accent="violet"
+          maxTilt={4}
+          className="rounded-3xl border-[#258BFF]/30 px-6 py-14 text-center sm:px-12"
+        >
           {/* Lightweight ambient gradient */}
           <div
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(36,216,255,0.16),transparent_50%),radial-gradient(circle_at_75%_80%,rgba(168,85,247,0.2),transparent_50%)]"
@@ -48,7 +53,7 @@ export function FinalCTA({ onGetStarted }: FinalCTAProps) {
               </Button>
             </div>
           </div>
-        </div>
+        </GlassCard>
       </div>
     </section>
   );

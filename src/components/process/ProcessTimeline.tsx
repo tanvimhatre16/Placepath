@@ -14,6 +14,7 @@ import {
   Share2,
 } from "lucide-react";
 import { PROCESS_STEPS } from "@/lib/demo-data";
+import { GlassCard } from "@/components/ui/GlassCard";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -99,25 +100,27 @@ export function ProcessTimeline() {
             {PROCESS_STEPS.map((item) => {
               const Icon = STEP_ICONS[item.iconName] ?? Sparkles;
               return (
-                <li
-                  key={item.step}
-                  className="process-step-card glass-card relative flex flex-row items-start gap-3.5 rounded-2xl p-4 lg:flex-col lg:items-start lg:gap-3"
-                >
-                  <div className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#24D8FF]/40 bg-[#05091F] text-[#24D8FF] shadow-[0_0_20px_-6px_rgba(36,216,255,0.65)]">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </div>
+                <li key={item.step} className="process-step-card relative">
+                  <GlassCard
+                    maxTilt={10}
+                    className="flex h-full flex-row items-start gap-3.5 p-4 lg:flex-col lg:items-start lg:gap-3"
+                  >
+                    <div className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#24D8FF]/40 bg-[#05091F] text-[#24D8FF] shadow-[0_0_20px_-6px_rgba(36,216,255,0.65)]">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </div>
 
-                  <div>
-                    <span className="font-mono text-[11px] font-semibold text-[#24D8FF]">
-                      {item.step}
-                    </span>
-                    <h3 className="mt-0.5 text-sm font-bold text-white">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[#AAB6D3]">
-                      {item.description}
-                    </p>
-                  </div>
+                    <div>
+                      <span className="font-mono text-[11px] font-semibold text-[#24D8FF]">
+                        {item.step}
+                      </span>
+                      <h3 className="mt-0.5 text-sm font-bold text-white">
+                        {item.title}
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-[#AAB6D3]">
+                        {item.description}
+                      </p>
+                    </div>
+                  </GlassCard>
                 </li>
               );
             })}
