@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   BookOpen,
@@ -10,7 +11,17 @@ import {
   Route,
   Compass,
   ArrowUpRight,
+  Play,
 } from "lucide-react";
+
+const FEATURE_DEMO_ROUTES: Record<string, string> = {
+  "feat-memory-bank": "/memory-bank",
+  "feat-readiness-passport": "/features/readiness-passport",
+  "feat-peer-exchange": "/features/peer-exchange",
+  "feat-placement-analytics": "/features/placement-analytics",
+  "feat-prep-roadmap": "/features/preparation-roadmap",
+  "feat-explore-all": "/features/ecosystem-explorer",
+};
 import { FEATURE_CARDS } from "@/lib/demo-data";
 import type { FeatureCardItem } from "@/types/placepath";
 import { GlassCard } from "@/components/ui/GlassCard";
@@ -100,16 +111,22 @@ export function FeaturesSection({ onOpenPreview }: FeaturesSectionProps) {
                     </p>
                   </div>
 
-                  <div className="mt-6 border-t border-white/10 pt-4">
+                  <div className="mt-6 flex items-center justify-between gap-2 border-t border-white/10 pt-4">
+                    <Link
+                      href={FEATURE_DEMO_ROUTES[card.id] ?? "/demo"}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#24D8FF]/40 bg-[#258BFF]/15 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#24D8FF] hover:bg-[#258BFF]/30"
+                    >
+                      <Play className="h-3 w-3 text-[#24D8FF]" aria-hidden="true" />
+                      <span>Run Feature Demo</span>
+                    </Link>
+
                     <button
                       type="button"
                       onClick={() => handleCardAction(card)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#24D8FF] transition-colors group-hover:text-white cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#AAB6D3] transition-colors hover:text-white cursor-pointer"
                     >
                       <span>
-                        {card.actionType === "scroll"
-                          ? "Jump to Ecosystem Constellation"
-                          : "Open Feature Preview"}
+                        {card.actionType === "scroll" ? "3D Constellation" : "Summary"}
                       </span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
